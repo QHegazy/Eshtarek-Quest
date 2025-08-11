@@ -74,7 +74,7 @@ export function SubscriptionPlansManager() {
     try {
       // You'll need to implement this in your subscriptionService
       const response = await fetch(`/api/subscriptions/subscribe/${id}`, {
-        method: 'POST',
+        method: "POST",
       });
       if (response.ok) {
         showSuccess("تم الاشتراك في الخطة بنجاح!");
@@ -171,7 +171,7 @@ export function SubscriptionPlansManager() {
                 </span>
               </div>
               <div className="flex gap-2">
-                {  (
+                {
                   <button
                     onClick={() =>
                       togglePlanStatus(String(plan.id!), !plan.is_active)
@@ -185,7 +185,7 @@ export function SubscriptionPlansManager() {
                   >
                     {plan.is_active ? "🟢 مفعلة" : "⚪ غير مفعلة"}
                   </button>
-                )}
+                }
               </div>
             </div>
 
@@ -202,11 +202,13 @@ export function SubscriptionPlansManager() {
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500 text-sm">المدة:</span>
-                <span className="text-sm">{plan.duration_days} يوم</span>
+                <span className="text-sm text-gray-500">
+                  {plan.duration_days} يوم
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500 text-sm">المستخدمين:</span>
-                <span className="text-sm">{plan.max_users}</span>
+                <span className="text-sm text-gray-500">{plan.max_users}</span>
               </div>
             </div>
 
@@ -244,27 +246,27 @@ export function SubscriptionPlansManager() {
 
             <div className="flex gap-2">
               (
-                <>
-                  <button
-                    onClick={() => setEditingPlan(plan)}
-                    className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-lg text-sm transition-colors font-medium"
-                  >
-                    تعديل
-                  </button>
-                  <button
-                    onClick={() => handleDuplicatePlan(plan.id!)}
-                    className="flex-1 bg-blue-100 hover:bg-blue-200 text-blue-700 px-3 py-2 rounded-lg text-sm transition-colors font-medium"
-                  >
-                    نسخ
-                  </button>
-                  <button
-                    onClick={() => handleDeletePlan(plan.id!)}
-                    className="flex-1 bg-red-100 hover:bg-red-200 text-red-700 px-3 py-2 rounded-lg text-sm transition-colors font-medium"
-                  >
-                    حذف
-                  </button>
-                </>
-              ) 
+              <>
+                <button
+                  onClick={() => setEditingPlan(plan)}
+                  className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-lg text-sm transition-colors font-medium"
+                >
+                  تعديل
+                </button>
+                <button
+                  onClick={() => handleDuplicatePlan(plan.id!)}
+                  className="flex-1 bg-blue-100 hover:bg-blue-200 text-blue-700 px-3 py-2 rounded-lg text-sm transition-colors font-medium"
+                >
+                  نسخ
+                </button>
+                <button
+                  onClick={() => handleDeletePlan(plan.id!)}
+                  className="flex-1 bg-red-100 hover:bg-red-200 text-red-700 px-3 py-2 rounded-lg text-sm transition-colors font-medium"
+                >
+                  حذف
+                </button>
+              </>
+              )
             </div>
           </div>
         ))}

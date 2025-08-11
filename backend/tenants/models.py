@@ -14,9 +14,12 @@ class Tenant(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=100)
     domain = models.CharField(max_length=50, unique=True)
-    max_users = models.IntegerField(default=5) 
+    max_users = models.IntegerField(default=0) 
+    features = models.JSONField(default=dict)
     website = models.URLField(blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
+    current_balance = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    credit_limit = models.DecimalField(max_digits=100, decimal_places=2, default=0.00)
     cancelled_at = models.DateTimeField(null=True, blank=True)  
     activated_at = models.DateTimeField(null=True, blank=True)
     suspended_at = models.DateTimeField(null=True, blank=True)
@@ -27,10 +30,24 @@ class Tenant(models.Model):
         return self.name
     
     def get_user_count(self):
-        return self.tenantuser_set.count()
+        return self.users.exclude(role='TENANT_ADMIN').count()
     
     def can_add_user(self):
         return self.get_user_count() < self.max_users
+    
+    @property
+    def available_balance(self):
+        """Total available balance including credit limit"""
+        return self.current_balance + self.credit_limit
+    
+    @property
+    def is_overdue(self):
+        """Check if balance is negative beyond credit limit"""
+        return self.current_balance < -self.credit_limit
+    
+    def can_charge(self, amount):
+        """Check if tenant can be charged the specified amount"""
+        return (self.current_balance - amount) >= -self.credit_limit
 
 
 

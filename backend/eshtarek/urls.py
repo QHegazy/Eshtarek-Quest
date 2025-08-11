@@ -19,7 +19,9 @@ from django.urls import path, include
 
 urlpatterns = [
     path('api/v1/', include('users.urls')),
+    path('api/v1/', include('users.urls')),
     path('api/v1/tenants/', include('tenants.urls')),
     path('api/v1/subscriptions/', include('subscriptions.urls')),
-    # path('api/v1/admin/', include('admin_panel.urls')),
+    path('api/v1/billing/', include('billing.urls')),
+    path('api/v1/admin_panel/', include('admin_panel.urls')),
 ]

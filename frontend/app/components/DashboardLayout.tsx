@@ -18,13 +18,13 @@ const sidebarConfig: SidebarItem[] = [
     name: "لوحة التحكم",
     icon: "📊",
     path: "/dashboard",
-    isVisible: () => true,
+    isVisible: (roles) => roles.isSuperUser ,
   },
   {
     name: "الاشتراكات",
     icon: "📋",
     path: "/dashboard/subscriptions",
-    isVisible: (roles) => roles.isSuperUser || roles.isTenantAdmin,
+    isVisible: (roles) => roles.isSuperUser,
   },
   {
     name: "خطط الاشتراك",
@@ -36,7 +36,31 @@ const sidebarConfig: SidebarItem[] = [
     name: "الإعدادات",
     icon: "⚙️",
     path: "/dashboard/settings",
-    isVisible: () => true,
+    isVisible: (roles) => roles.isTenantAdmin,
+  },
+  {
+    name: "المستخدمين",
+    icon: "👥",
+    path: "/dashboard/users",
+    isVisible: (roles) => roles.isSuperUser || roles.isTenantAdmin,
+  },
+  {
+    name: "المدفوعات",
+    icon: "💰",
+    path: "/dashboard/billing",
+    isVisible: (roles) => roles.isTenantAdmin,
+  },
+  {
+    name: "المستأجرين",
+    icon: "🏠",
+    path: "/dashboard/tenants",
+    isVisible: (roles) => roles.isSuperUser,
+  },
+  {
+    name: "العمليات",
+    icon: "💳",
+    path: "/dashboard/transactions",
+    isVisible: (roles) => roles.isSuperUser,
   },
 ];
 

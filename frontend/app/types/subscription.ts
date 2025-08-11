@@ -44,6 +44,23 @@ export interface PlanListResponse {
   previous?: string;
 }
 
+export interface CurrentSubscription {
+  id: number;
+  status: "active" | "inactive" | "expired";
+  start_date: string;
+  end_date: string;
+  auto_renew: boolean;
+  created_at: string;
+  updated_at: string;
+  tenant: string;
+  plan: number;
+}
+
+export interface CurrentSubscriptionResponse {
+  subscription: CurrentSubscription;
+  message: string;
+}
+
 export interface ApiResponse<T> {
   success: boolean;
   data?: T;

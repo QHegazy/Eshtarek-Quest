@@ -14,7 +14,7 @@ export function meta({}: Route.MetaArgs) {
 
 export default function Register() {
   const navigate = useNavigate();
-  const { login, isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [formData, setFormData] = useState({
     username: "",
     first_name: "",
@@ -30,7 +30,7 @@ export default function Register() {
   // Redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated) {
-      navigate("/dashboard", { replace: true });
+      navigate("/dashboard/settings", { replace: true });
     }
   }, [isAuthenticated, navigate]);
 
@@ -102,9 +102,8 @@ export default function Register() {
       const result = await authService.register(registrationData);
 
       if (result !== "register") {
-        // Registration successful, update auth context and redirect to dashboard
-        login(result.access, result.refresh, result.user);
-        navigate("/dashboard", { replace: true });
+        navigate("/dashboard/settings", { replace: true });
+        window.location.reload();
       } else {
         setErrors({ general: "فشل في إنشاء الحساب. يرجى المحاولة مرة أخرى." });
       }

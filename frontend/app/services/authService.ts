@@ -1,25 +1,50 @@
-import type { LoginForm, RegisterForm, LoginResponse } from "~/types/auth";
+import type { LoginCredentials, RegisterForm, User } from "~/types/auth";
+import decodeJwt from "~/utils/userData";
+
+// Token refresh threshold in seconds (5 minutes before expiration)
+const TOKEN_REFRESH_THRESHOLD = 5 * 60;
 
 export class AuthService {
-  private apiUrl = import.meta.env.VITE_API_URL || "http://localhost:8000";
+  private apiUrl =
+    import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1";
+  private baseEndpoint = "/auth";
+  private accessToken: string | null = null;
+  private refreshPromise: Promise<string | null> | null = null;
 
-  public async login(data: LoginForm): Promise<LoginResponse | "login"> {
+  public async login(
+    credentials: LoginCredentials
+  ): Promise<{ user: User; access: string } | "login"> {
     try {
-      const response = await fetch(`${this.apiUrl}/api/v1/auth/login/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      });
+      const response = await fetch(
+        `${this.apiUrl}${this.baseEndpoint}/login/`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify(credentials),
+        }
+      );
 
-      const responseData: LoginResponse = await response.json();
-      if (response.ok && responseData.access) {
-        localStorage.setItem("access_token", responseData.access);
-        localStorage.setItem("refresh_token", responseData.refresh);
-        localStorage.setItem("user", JSON.stringify(responseData.user));
-        return responseData;
+      if (!response.ok) return "login";
+
+      const responseData = await response.json();
+
+      if (responseData.access) {
+        this.accessToken = responseData.access;
+        localStorage.setItem("access", responseData.access);
+        const jwtData = decodeJwt(responseData.access);
+        const userData = {
+          ...responseData.user,
+          role_level: jwtData.role_level,
+          tenant_id: jwtData.tenant_id,
+        };
+
+        localStorage.setItem("user", JSON.stringify(userData));
+        return { user: userData, access: responseData.access };
       }
+
       return "login";
     } catch (error) {
       console.error("Login error:", error);
@@ -29,24 +54,36 @@ export class AuthService {
 
   public async register(
     data: RegisterForm
-  ): Promise<LoginResponse | "register"> {
+  ): Promise<{ user: User; access: string } | "register"> {
     try {
-      const response = await fetch(`${this.apiUrl}/api/v1/auth/register/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      });
+      const response = await fetch(
+        `${this.apiUrl}${this.baseEndpoint}/register/`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify(data),
+        }
+      );
 
-      const responseData: LoginResponse = await response.json();
+      if (!response.ok) return "register";
 
-      if (response.ok && responseData.access) {
-        // Store both access and refresh tokens
-        localStorage.setItem("access_token", responseData.access);
-        localStorage.setItem("refresh_token", responseData.refresh);
-        localStorage.setItem("user", JSON.stringify(responseData.user));
-        return responseData;
+      const responseData = await response.json();
+
+      if (responseData.access) {
+        this.accessToken = responseData.access;
+        const jwtData = decodeJwt(responseData.access);
+        const userData = {
+          ...responseData.user,
+          role_level: jwtData.role_level,
+          tenant_id: jwtData.tenant_id,
+        };
+
+        localStorage.setItem("access", responseData.access);
+        localStorage.setItem("user", JSON.stringify(userData));
+        return { user: userData, access: responseData.access };
       }
 
       return "register";
@@ -56,63 +93,109 @@ export class AuthService {
     }
   }
 
-  public async refreshToken(): Promise<string | null> {
+  private isTokenExpired(token: string): boolean {
     try {
-      const refreshToken = localStorage.getItem("refresh_token");
-      if (!refreshToken) return null;
+      const decoded = decodeJwt(token);
+      if (!decoded?.exp) return true;
+      // Check if token will expire within the threshold
+      return decoded.exp < Date.now() / 1000 + TOKEN_REFRESH_THRESHOLD;
+    } catch (error) {
+      console.error("Token validation error:", error);
+      return true;
+    }
+  }
 
+  public async getValidToken(): Promise<string | null> {
+    // If no token exists, return null
+    const token = this.accessToken || localStorage.getItem("access");
+    if (!token) return null;
+
+    // If token is not expired, return it
+    if (!this.isTokenExpired(token)) {
+      return token;
+    }
+
+    // If token is expired, try to refresh it
+    return this.refreshToken();
+  }
+
+  public async refreshToken(): Promise<string | null> {
+    // If refresh is already in progress, return the existing promise
+    if (this.refreshPromise) {
+      return this.refreshPromise;
+    }
+
+    this.refreshPromise = (async () => {
+      try {
+        const response = await fetch(
+          `${this.apiUrl}${this.baseEndpoint}/refresh/`,
+          {
+            method: "POST",
+            credentials: "include",
+            headers: {
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.access) {
+            this.accessToken = data.access;
+            localStorage.setItem("access", data.access);
+            return data.access;
+          }
+        }
+
+        // If refresh fails, clear auth state
+        this.clearAuth();
+        return null;
+      } catch (error) {
+        console.error("Token refresh error:", error);
+        this.clearAuth();
+        return null;
+      } finally {
+        this.refreshPromise = null;
+      }
+    })();
+
+    return this.refreshPromise;
+  }
+
+  private clearAuth() {
+    this.accessToken = null;
+    this.refreshPromise = null;
+    localStorage.removeItem("user");
+    localStorage.removeItem("access");
+  }
+
+  public async logout() {
+    const token = await this.getValidToken();
+    try {
       const response = await fetch(
-        `${this.apiUrl}/api/v1/auth/token/refresh/`,
+        `${this.apiUrl}${this.baseEndpoint}/logout/`,
         {
           method: "POST",
+          credentials: "include",
           headers: {
             "Content-Type": "application/json",
+            ...(token && { Authorization: `Bearer ${token}` }),
           },
-          body: JSON.stringify({ refresh: refreshToken }),
         }
       );
 
-      if (response.ok) {
-        const data = await response.json();
-        localStorage.setItem("access_token", data.access);
-        return data.access;
-      }
-
-      return null;
-    } catch (error) {
-      console.error("Token refresh error:", error);
-      return null;
-    }
-  }
-  public async logout() {
-    try {
-      const refreshToken = localStorage.getItem("refresh_token");
-
-      if (refreshToken) {
-        await fetch(`${this.apiUrl}/api/v1/auth/logout/`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("access_token")}`,
-          },
-          body: JSON.stringify({ refresh_token: refreshToken }),
-        });
+      if (!response.ok) {
+        console.error("Logout failed:", await response.text());
       }
     } catch (error) {
       console.error("Logout API call failed:", error);
     } finally {
-      localStorage.removeItem("access_token");
-      localStorage.removeItem("refresh_token");
-      localStorage.removeItem("user");
+      this.clearAuth();
     }
   }
 
   public getAccessToken(): string | null {
-    return localStorage.getItem("access_token");
-  }
-
-  public getRefreshToken(): string | null {
-    return localStorage.getItem("refresh_token");
+    return this.accessToken;
   }
 }
 

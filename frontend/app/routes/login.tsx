@@ -1,9 +1,7 @@
 import { Link, useNavigate } from "react-router";
 import { useState, useEffect } from "react";
 import type { Route } from "./+types/login";
-import { authService } from "~/services/authService";
 import { useAuth } from "~/hooks/useAuth";
-import type { LoginForm } from "~/types/auth";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -15,8 +13,8 @@ export function meta({}: Route.MetaArgs) {
 export default function Login() {
   const navigate = useNavigate();
   const { login, isAuthenticated } = useAuth();
-  const [formData, setFormData] = useState<LoginForm>({
-    username: "",
+  const [formData, setFormData] = useState({
+    usernameOrEmail: "",
     password: "",
   });
   const [isLoading, setIsLoading] = useState(false);
@@ -25,7 +23,7 @@ export default function Login() {
   // Redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated) {
-      navigate("/dashboard", { replace: true });
+      navigate("/dashboard/settings", { replace: true });
     }
   }, [isAuthenticated, navigate]);
 
@@ -35,15 +33,14 @@ export default function Login() {
     setError("");
 
     try {
-      const result = await authService.login(formData);
-      if (result !== "login") {
-        // Login successful, update auth context and redirect to dashboard
-        login(result.access, result.refresh, result.user);
-        navigate("/dashboard", { replace: true });
+      const success = await login(formData.usernameOrEmail, formData.password);
+      if (success) {
+        navigate("/dashboard/settings", { replace: true });
       } else {
         setError("بيانات الدخول غير صحيحة. يرجى المحاولة مرة أخرى.");
       }
     } catch (err) {
+      console.error("Login error:", err);
       setError("حدث خطأ. يرجى المحاولة مرة أخرى.");
     } finally {
       setIsLoading(false);
@@ -88,21 +85,22 @@ export default function Login() {
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <label htmlFor="username" className="form-label">
-                اسم المستخدم
+              <label htmlFor="usernameOrEmail" className="form-label">
+                اسم المستخدم أو البريد الإلكتروني
               </label>
               <input
-                id="username"
-                name="username"
+                id="usernameOrEmail"
+                name="usernameOrEmail"
                 type="text"
                 autoComplete="username"
                 required
-                value={formData.username}
+                value={formData.usernameOrEmail}
                 onChange={handleChange}
-                className={`form-input-rtl ${
-                  formData.username ? "form-field-filled" : "form-field-empty"
+                className={`form-input ${
+                  formData.usernameOrEmail ? "form-field-filled" : "form-field-empty"
                 }`}
-                placeholder="أدخل اسم المستخدم"
+                placeholder="أدخل اسم المستخدم أو البريد الإلكتروني"
+                disabled={isLoading}
               />
             </div>
 
@@ -125,16 +123,7 @@ export default function Login() {
               />
             </div>
 
-            <div className="flex items-center justify-between">
-              <div className="text-sm">
-                <a
-                  href="#"
-                  className="font-medium text-blue-600 hover:text-blue-500 transition-colors"
-                >
-                  نسيت كلمة المرور؟
-                </a>
-              </div>
-            </div>
+    
 
             <button
               type="submit"

@@ -1,11 +1,18 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from .views import SubscriptionPlanViewSet, SubscribeAPIView  # <-- use APIView instead
+from .views import (
+    SubscriptionPlanViewSet, 
+    SubscribeAPIView, 
+    SubscriptionAnalyticsAPIView,
+    SubscriptionStatusAPIView
+)
 
 router = DefaultRouter()
-router.register(r'plans', SubscriptionPlanViewSet)  # still a ViewSet
+router.register(r'plans', SubscriptionPlanViewSet)
 
 urlpatterns = [
-    path('sub/', SubscribeAPIView.as_view(), name='subscribe'),  # APIView endpoint
-    path('', include(router.urls)),  # keep other routes from router
+    path('subscribe/', SubscribeAPIView.as_view(), name='subscribe'),
+    path('analytics/', SubscriptionAnalyticsAPIView.as_view(), name='subscription-analytics'),
+    path('status/', SubscriptionStatusAPIView.as_view(), name='subscription-status'),
+    path('', include(router.urls)),
 ]

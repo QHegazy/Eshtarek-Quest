@@ -7,8 +7,7 @@ from users.serializers import UserSerializer
 class TenantSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tenant
-        fields = ['id', 'name', 'domain', 'max_users', 'website', 'status', 
-                 'created_at', 'updated_at']
+        fields = '__all__'
 
 
 class TenantUserSerializer(serializers.ModelSerializer):
@@ -16,4 +15,4 @@ class TenantUserSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = TenantUser
-        fields = ['id', 'tenant', 'user', 'role', 'created_at']
+        fields = '__all__'

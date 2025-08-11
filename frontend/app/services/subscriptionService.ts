@@ -7,14 +7,14 @@ import type {
 } from "~/types/subscription";
 
 export class SubscriptionService {
-  private apiUrl = import.meta.env.VITE_API_URL || "http://localhost:8000";
-  private baseEndpoint = "/api/v1/subscriptions/plans";
+  private apiUrl = import.meta.env.VITE_API_URL;
+  private baseEndpoint = "/subscriptions/plans";
 
-  private getAuthHeaders(): HeadersInit {
-    const token = localStorage.getItem("access_token");
+  private getHeaders(): HeadersInit {
+    const token = localStorage.getItem("access");
     return {
       "Content-Type": "application/json",
-      ...(token && { Authorization: `Bearer ${token}` }),
+      Authorization: `Bearer ${token}`,
     };
   }
 
@@ -45,24 +45,14 @@ export class SubscriptionService {
   /**
    * Get all subscription plans
    */
-  async getAllPlans(params?: {
-    page?: number;
-    limit?: number;
-    search?: string;
-    plan_type?: string;
-  }): Promise<ApiResponse<PlanListResponse>> {
+  async getAllPlans(params?: {}): Promise<ApiResponse<PlanListResponse>> {
     try {
-      const searchParams = new URLSearchParams();
-      if (params?.page) searchParams.append("page", params.page.toString());
-      if (params?.limit) searchParams.append("limit", params.limit.toString());
-      if (params?.search) searchParams.append("search", params.search);
-      if (params?.plan_type) searchParams.append("plan_type", params.plan_type);
-
-      const url = `${this.apiUrl}${this.baseEndpoint}/?${searchParams.toString()}`;
+      console.log(this.apiUrl);
+      const url = `${this.apiUrl}${this.baseEndpoint}/`;
 
       const response = await fetch(url, {
         method: "GET",
-        headers: this.getAuthHeaders(),
+        headers: this.getHeaders(),
       });
 
       return this.handleResponse<PlanListResponse>(response);
@@ -83,7 +73,7 @@ export class SubscriptionService {
         `${this.apiUrl}${this.baseEndpoint}/${id}/`,
         {
           method: "GET",
-          headers: this.getAuthHeaders(),
+          headers: this.getHeaders(),
         }
       );
 
@@ -105,7 +95,7 @@ export class SubscriptionService {
     try {
       const response = await fetch(`${this.apiUrl}${this.baseEndpoint}/`, {
         method: "POST",
-        headers: this.getAuthHeaders(),
+        headers: this.getHeaders(),
         body: JSON.stringify(planData),
       });
 
@@ -130,7 +120,7 @@ export class SubscriptionService {
         `${this.apiUrl}${this.baseEndpoint}/${id}/`,
         {
           method: "PUT",
-          headers: this.getAuthHeaders(),
+          headers: this.getHeaders(),
           body: JSON.stringify(planData),
         }
       );
@@ -156,7 +146,7 @@ export class SubscriptionService {
         `${this.apiUrl}${this.baseEndpoint}/${id}/`,
         {
           method: "PATCH",
-          headers: this.getAuthHeaders(),
+          headers: this.getHeaders(),
           body: JSON.stringify(planData),
         }
       );
@@ -179,7 +169,7 @@ export class SubscriptionService {
         `${this.apiUrl}${this.baseEndpoint}/${id}/`,
         {
           method: "DELETE",
-          headers: this.getAuthHeaders(),
+          headers: this.getHeaders(),
         }
       );
 
@@ -212,7 +202,7 @@ export class SubscriptionService {
         `${this.apiUrl}${this.baseEndpoint}/${id}/activate/`,
         {
           method: "POST",
-          headers: this.getAuthHeaders(),
+          headers: this.getHeaders(),
         }
       );
 
@@ -234,7 +224,7 @@ export class SubscriptionService {
         `${this.apiUrl}${this.baseEndpoint}/${id}/deactivate/`,
         {
           method: "POST",
-          headers: this.getAuthHeaders(),
+          headers: this.getHeaders(),
         }
       );
 
@@ -357,7 +347,7 @@ export class SubscriptionService {
         `${this.apiUrl}${this.baseEndpoint}/stats/`,
         {
           method: "GET",
-          headers: this.getAuthHeaders(),
+          headers: this.getHeaders(),
         }
       );
 
@@ -366,6 +356,52 @@ export class SubscriptionService {
       return {
         success: false,
         error: "فشل في جلب إحصائيات الخطط",
+      };
+    }
+  }
+
+  /**
+   * Subscribe to a plan
+   */
+  async subscribeToPlan(planId: string): Promise<ApiResponse<void>> {
+    try {
+      const response = await fetch(`${this.apiUrl}/subscriptions/subscribe/`, {
+        method: "POST",
+        headers: this.getHeaders(),
+        body: JSON.stringify({ plan_id: planId }),
+      });
+
+      if (response.ok) {
+        return {
+          success: true,
+          message: "تم الاشتراك في الخطة بنجاح",
+        };
+      } else {
+        const errorData = await response.json();
+        return {
+          success: false,
+          error: errorData.message || "فشل في الاشتراك في الخطة",
+        };
+      }
+    } catch (error) {
+      return {
+        success: false,
+        error: "فشل في الاشتراك في الخطة",
+      };
+    }
+  }
+  async getMyPlan(): Promise<ApiResponse<any>> {
+    try {
+      const response = await fetch(`${this.apiUrl}/subscriptions/subscribe/`, {
+        method: "GET",
+        headers: this.getHeaders(),
+      });
+
+      return this.handleResponse<any>(response);
+    } catch (error) {
+      return {
+        success: false,
+        error: "فشل في جلب الخطة النشطة",
       };
     }
   }

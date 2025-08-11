@@ -7,10 +7,15 @@ interface RegisterForm {
   password_confirm: string;
 }
 
-interface LoginForm {
-  username: string;
-  password: string;
-}
+type LoginCredentials =
+  | {
+      email: string;
+      password: string;
+    }
+  | {
+      username: string;
+      password: string;
+    };
 
 interface User {
   id: string;
@@ -22,22 +27,29 @@ interface User {
   is_active: boolean;
   // Optional role fields that may come from backend
   role_level?: number;
-  tenant_role_level?: number;
   is_superuser?: boolean;
-
+  // Tenant information from JWT
+  tenant_id?: string;
 }
 
 interface LoginResponse {
-  user: User;
+  user: Omit<User, "password">;
   access: string;
   refresh: string;
-  message: string;
+  message?: string;
 }
 
 interface UserResponse {
   user: User;
   access: string;
   refresh: string;
+  message?: string;
 }
 
-export type { RegisterForm, LoginForm, User, UserResponse, LoginResponse };
+export type {
+  RegisterForm,
+  LoginCredentials,
+  User,
+  UserResponse,
+  LoginResponse,
+};

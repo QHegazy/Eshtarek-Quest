@@ -52,7 +52,7 @@ export function useUserRole(): UserRoleHook {
         if (!item) return null;
         try {
           const data =
-            key === "access_token" ? decodeJWT(item) : JSON.parse(item);
+            key === "access" ? decodeJWT(item) : JSON.parse(item);
           return typeof data?.role_level !== "undefined"
             ? Number(data.role_level)
             : null;
@@ -62,7 +62,7 @@ export function useUserRole(): UserRoleHook {
       };
 
       const roleLevel =
-        getRoleFromStorage("access_token") ??
+        getRoleFromStorage("access") ??
         getRoleFromStorage("user") ??
         ROLES.NONE;
       setUserRole({ role_level: roleLevel });
@@ -81,9 +81,9 @@ export function useUserRole(): UserRoleHook {
   const roleLevel = userRole?.role_level ?? ROLES.NONE;
   console.log("User role level:", roleLevel);
 
-  const isSuperUser = useMemo(() => roleLevel >= ROLES.SUPER_USER, [roleLevel]);
+  const isSuperUser = useMemo(() => roleLevel === ROLES.SUPER_USER, [roleLevel]);
   const isTenantAdmin = useMemo(
-    () => roleLevel >= ROLES.TENANT_ADMIN,
+    () => roleLevel === ROLES.TENANT_ADMIN,
     [roleLevel]
   );
   const isTenantUser = useMemo(

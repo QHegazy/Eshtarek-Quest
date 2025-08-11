@@ -28,7 +28,9 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-5cz0gx^(ep*20f=jfl!pb#)ht2
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    'localhost',
+]
 
 
 # Application definition
@@ -47,7 +49,9 @@ INSTALLED_APPS = [
     'tenants',
     'users',
     'subscriptions',
-    # 'admin_panel',
+    'billing',
+    'admin_panel'
+
 ]
 
 MIDDLEWARE = [
@@ -145,17 +149,22 @@ REST_FRAMEWORK = {
         'rest_framework.permissions.IsAuthenticated',
     ],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
-    'PAGE_SIZE': 20
+    'PAGE_SIZE': 20,
+    
 }
 
 # JWT settings
 from datetime import timedelta
 
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
+    'JWT_AUTH_COOKIE': 'access',
+    'JWT_AUTH_REFRESH_COOKIE': 'refresh_token',
+    'JWT_AUTH_HTTPONLY': True,
+    'JWT_AUTH_SECURE': True,  
+    'JWT_AUTH_SAMESITE': 'Lax', 
+    'JWT_AUTH_RETURN_EXPIRATION': True,
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
-    'ROTATE_REFRESH_TOKENS': True,
-    'BLACKLIST_AFTER_ROTATION': True,
 }
 
 # CORS settings
@@ -165,7 +174,7 @@ if DEBUG:
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ]
-    CORS_ALLOW_ALL_ORIGINS = False  
+    CORS_ALLOW_ALL_ORIGINS = True  
     CORS_ALLOW_CREDENTIALS = True
     CORS_ALLOWED_HEADERS = [
         'accept',
@@ -193,5 +202,4 @@ else:
         'x-requested-with',
     ]
 
-# Custom user model
 AUTH_USER_MODEL = 'users.User'

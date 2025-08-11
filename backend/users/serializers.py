@@ -22,6 +22,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         if attrs['password'] != attrs['password_confirm']:
             raise serializers.ValidationError("Passwords don't match")
         return attrs
+
     
     def create(self, validated_data):
         validated_data.pop('password_confirm')
@@ -37,10 +38,30 @@ class TenantUserSerializer(serializers.ModelSerializer):
     user_username = serializers.CharField(source='user.username', read_only=True)
     tenant_name = serializers.CharField(source='tenant.name', read_only=True)
     
+    # User creation fields (write-only for creation)
+    username = serializers.CharField(write_only=True, required=False)
+    email = serializers.EmailField(write_only=True, required=False)
+    first_name = serializers.CharField(write_only=True, required=False)
+    last_name = serializers.CharField(write_only=True, required=False)
+    password = serializers.CharField(write_only=True, required=False)
+    password_confirm = serializers.CharField(write_only=True, required=False)
+    
     class Meta:
         model = TenantUser
         fields = ['id', 'tenant', 'user', 'role', 'created_at', 'updated_at',
-                 'user_email', 'user_username', 'tenant_name']
+                 'user_email', 'user_username', 'tenant_name',
+                 'username', 'email', 'first_name', 'last_name', 'password', 'password_confirm']
+        extra_kwargs = {
+            'user': {'required': False},  # Make user field optional for creation
+            'tenant': {'required': False},  # Will be set from context
+        }
+    
+    def validate(self, data):
+        """Validate password confirmation if creating a new user"""
+        if 'password' in data and 'password_confirm' in data:
+            if data['password'] != data['password_confirm']:
+                raise serializers.ValidationError("Passwords do not match")
+        return data
 
 
 class UserRoleSerializer(serializers.Serializer):

@@ -1,13 +1,15 @@
 import { useState, useEffect, createContext, useContext } from "react";
 import type { User } from "~/types/auth";
 import { authService } from "~/services/authService";
+import decodeJwt from "~/utils/userData";
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (accessToken: string, refreshToken: string, user: User) => void;
-  logout: () => void;
+  login: (email: string, password: string) => Promise<boolean>;
+  logout: () => Promise<void>;
+  register: (data: any) => Promise<boolean>;
 }
 
 export const AuthContext = createContext<AuthContextType | null>(null);
@@ -24,41 +26,76 @@ export function useAuthState() {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Check auth state on mount
   useEffect(() => {
-    // Check for existing auth on mount
-    const accessToken = localStorage.getItem("access_token");
-    const userData = localStorage.getItem("user");
-
-    if (accessToken && userData) {
+    const checkAuth = async () => {
       try {
-        const parsedUser = JSON.parse(userData);
-        setUser(parsedUser);
+        const userData = localStorage.getItem("user");
+        if (userData) {
+          // If we have user data, verify the token is still valid
+          const result = await authService.refreshToken();
+          if (!result) {
+            // Token refresh failed, clear auth
+            setUser(null);
+          } else {
+            // Token is valid, set user
+            const parsedUser = JSON.parse(userData);
+            setUser(parsedUser);
+          }
+        }
       } catch (error) {
-        // Invalid user data, clear storage
-        authService.logout();
+        console.error("Auth check error:", error);
+        setUser(null);
+      } finally {
+        setIsLoading(false);
       }
-    }
+    };
 
-    setIsLoading(false);
+    checkAuth();
   }, []);
 
-  const login = (accessToken: string, refreshToken: string, userData: User) => {
-    localStorage.setItem("access_token", accessToken);
-    localStorage.setItem("refresh_token", refreshToken);
-    localStorage.setItem("user", JSON.stringify(userData));
-    setUser(userData);
+  const login = async (email: string, password: string): Promise<boolean> => {
+    try {
+      const result = await authService.login({ email, password });
+      if (result !== "login" && result.access) {
+        setUser(result.user);
+        return true;
+      }
+      return false;
+    } catch (error) {
+      console.error("Login error:", error);
+      return false;
+    }
   };
 
-  const logout = () => {
-    authService.logout();
-    setUser(null);
+  const register = async (data: any): Promise<boolean> => {
+    try {
+      const result = await authService.register(data);
+      if (result !== "register" && result.access) {
+        setUser(result.user);
+        return true;
+      }
+      return false;
+    } catch (error) {
+      console.error("Registration error:", error);
+      return false;
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await authService.logout();
+    } finally {
+      setUser(null);
+    }
   };
 
   return {
     user,
-    isAuthenticated: !!user,
+    isAuthenticated: !!user ,
     isLoading,
     login,
     logout,
+    register,
   };
 }

@@ -10,12 +10,15 @@ export default [
     route("privacy", "routes/privacy.tsx"),
     route("terms", "routes/terms.tsx"),
   ]),
-  route("dashboard", "routes/dashboard.tsx", [
-    index("routes/dashboard._index.tsx"),
-    route("subscriptions", "routes/dashboard.subscriptions.tsx"),
-    route("plans", "routes/dashboard.plans.tsx"),
-    route("settings", "routes/dashboard.settings.tsx"),
+  route("dashboard", "routes/dashboard/dashboard.tsx", [
+    index("routes/dashboard/dashboard._index.tsx"),
+    route("subscriptions", "routes/dashboard/dashboard.subscriptions.tsx"),
+    route("plans", "routes/dashboard/dashboard.plans.tsx"),
+    route("settings", "routes/dashboard/dashboard.settings.tsx"),
+    route("billing", "routes/dashboard/dashboard.billing.tsx"),
+    route("users", "routes/dashboard/dashboard.users.tsx"),
+    route("tenants", "routes/dashboard/dashboard.tenants.tsx"),
+    route("transactions", "routes/dashboard/dashboard.transactions.tsx"),
   ]),
-  // Catch-all route for development tools and unknown paths
   route("*", "routes/404.tsx"),
 ] satisfies RouteConfig;
